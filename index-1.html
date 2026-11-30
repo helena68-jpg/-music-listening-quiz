@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>음악 듣기시험 플래시카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f2ee,#121314);--card:light-dark(#ffffff,#1c1d1f);--ink:light-dark(#17181a,#ececec);
+ --mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e2dfd8,#2c2d30);--acc:#7a1f2b;--acc2:light-dark(#f3e6e8,#3a1a1f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 26px/1.2 "Noto Serif KR",serif;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);margin-bottom:14px}
+.num{font:700 15px "Noto Sans KR";color:var(--acc)}
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+#player{position:absolute;inset:0;width:100%;height:100%}
+.cover{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#3a1219,#0d0d0f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f1e9ea;pointer-events:none;transition:opacity .3s}
+.cover.off{opacity:0}
+.disc{width:84px;height:84px;border-radius:50%;background:repeating-radial-gradient(circle,#222 0 2px,#111 2px 4px);border:2px solid #444;position:relative}
+.disc::after{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--acc)}
+.spin .disc{animation:sp 3s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin .disc{animation:none}}
+.status{font-size:14px;opacity:.85;text-align:center;padding:0 12px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:14px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s linear}
+.time{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ans{margin:16px 0 4px;min-height:84px;border-radius:12px;background:var(--acc2);display:flex;align-items:center;justify-content:center;text-align:center;padding:14px}
+.ans .q{color:var(--mute);font-size:15px}
+.ans .t{font:700 19px/1.4 "Noto Serif KR",serif}
+.ans .seg{display:block;font:400 13px "Noto Sans KR";color:var(--mute);margin-top:4px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{font:500 16px "Noto Sans KR",sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.wide{grid-column:1/-1}
+button:disabled{opacity:.45;cursor:default}
+.foot{margin-top:18px;font-size:13px;color:var(--mute)}
+.foot a{color:var(--acc)}
+details{margin-top:16px;font-size:14px}
+details ol{padding-left:22px;color:var(--mute)}
+.done{text-align:center;padding:30px 10px}
+.done h2{font:700 22px "Noto Serif KR",serif;margin:0 0 8px}
+.hidden{display:none}
+kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>음악 듣기시험 플래시카드</h1>
+  <p class="sub">17곡 셔플 · 곡마다 랜덤 구간 30초 · 정답 확인으로 제목 보기</p>
+
+  <div class="card" id="quiz">
+    <div class="top"><span class="num" id="num">1 / 17</span><span id="round">1회차</span></div>
+    <div class="stage">
+      <div id="player"></div>
+      <div class="cover" id="cover"><div class="disc"></div><div class="status" id="status">▶ 30초 듣기를 눌러 시작</div></div>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="time"><span id="tNow">0:00</span><span>30초</span></div>
+    <div class="ans" id="ans"><span class="q">이 곡의 제목은?</span></div>
+    <div class="btns">
+      <button class="pri" id="bPlay">▶ 30초 듣기</button>
+      <button id="bAgain" disabled>↺ 같은 구간 다시</button>
+      <button id="bNewSeg" disabled>🎲 다른 구간</button>
+      <button id="bReveal">정답 확인</button>
+      <button class="wide" id="bNext">다음 곡 →</button>
+    </div>
+    <div class="foot" id="fallback"></div>
+  </div>
+
+  <div class="card hidden" id="done">
+    <div class="done">
+      <h2>17곡 다 들었어요</h2>
+      <p class="sub">다시 섞으면 순서와 구간이 새로 정해져요.</p>
+      <button class="pri wide" id="bRestart" style="width:100%">🔀 다시 섞어서 풀기</button>
+    </div>
+  </div>
+
+  <details><summary>곡 목록 보기</summary><ol id="list"></ol></details>
+  <p class="foot">단축키: <kbd>Space</kbd> 듣기 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음 · <kbd>R</kbd> 다른 구간</p>
+</div>
+
+<script>
+{
+const IDS=["_qTgJkH3AyA","YqkMkyUKDFM","LUp2u9wI1fY","Z2jdhmJKXg4","P6EkIw4Rg2E","0FbQZCsYXVg","rQ8ogBKXxds","Yd60nI4sa9A","gqJdR8_cw18","Y9iDOt2WbjY","Em9IG2Eudjk","bynFS2ZmD5c","2VejTwFjwVI","s71pegGaWKU","u7GOUfXqtpU","ztSI9DxsLyc","wtOMLIBHsQE"];
+// 정답: [키워드(유튜브 제목에서 찾음), 정답 문구]. 링크 순서와 무관하게 실제 영상 제목으로 매칭
+const ANSWERS=[
+[/symphony no\.? ?5/i,"베토벤, 교향곡 5번, 4악장"],
+[/quartet no\.? ?14/i,"베토벤, 현악사중주 14번, 1악장"],
+[/impromptu/i,"슈베르트, 즉흥곡 G♭장조"],
+[/chopin|waltz/i,"쇼팽, 왈츠 C#단조"],
+[/campanella/i,"리스트, 파가니니에 의한 대연습곡, 3번 ‘라 캄파넬라’"],
+[/caprice|카프리스/i,"파가니니, 24개의 카프리스, 24번"],
+[/gretchen/i,"슈베르트, 물레 잣는 그레첸"],
+[/dichterliebe|wundersch/i,"슈만, 연가곡집 ‘시인의 사랑’, 1곡 ‘놀랍도록 아름다운 5월에’"],
+[/radetzky/i,"요한 슈트라우스 1세, 라데츠키 행진곡"],
+[/fantastique|berlioz/i,"베를리오즈, 환상 교향곡, 2악장"],
+[/brahms/i,"브람스, 교향곡 4번, 4악장"],
+[/nabucco|hebrew/i,"베르디, 오페라 ‘나부코’, 히브리 노예들의 합창 ‘가라, 상념이여’"],
+[/traviata|fors/i,"베르디, 오페라 ‘라 트라비아타’, 비올레타의 아리아 ‘아 그 이인가’"],
+[/mahler/i,"말러, 교향곡 1번, 3악장"],
+[/debussy|faune/i,"드뷔시, 목신의 오후에의 전주곡"],
+[/stravinsky|rite of spring/i,"스트라빈스키, 봄의 제전 중 어린 소녀들의 춤"],
+[/cross ?road/i,"로버트 존슨, 교차로에서"]
+];
+const SONGS=IDS.map(id=>[id]);
+function answerFor(title){for(const a of ANSWERS)if(a[0].test(title))return a[1];return null}
+const CLIP=30;
+const $=id=>document.getElementById(id);
+$('list').innerHTML=ANSWERS.map(a=>'<li>'+a[1]+'</li>').join('');
+
+let deck=[],i=0,round=1,player=null,ready=false,start=null,dur=0,mode='idle',tick=null,loadedId=null,durCache={};
+try{durCache=JSON.parse(localStorage.getItem('lq-dur')||'{}')}catch(e){}
+
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const cur=()=>SONGS[deck[i]];
+const setStatus=t=>$('status').textContent=t;
+
+function pickStart(){
+  // 맨 앞 3초·맨 끝 일부는 피해서 랜덤 구간
+  const d=dur||durCache[cur()[0]]||0;
+  const hi=Math.max(0,d-CLIP-3);
+  start=hi>3?3+Math.random()*(hi-3):0;
+}
+
+function newDeck(){deck=shuffle(SONGS.map((_,k)=>k));i=0;showCard()}
+
+function showCard(){
+  stop();
+  start=null;dur=durCache[cur()[0]]||0;
+  $('quiz').classList.remove('hidden');$('done').classList.add('hidden');
+  $('num').textContent=(i+1)+' / '+SONGS.length;$('round').textContent=round+'회차';
+  $('ans').innerHTML='<span class="q">이 곡의 제목은?</span>';
+  $('bAgain').disabled=true;$('bNewSeg').disabled=true;
+  $('prog').style.width='0';$('tNow').textContent='0:00';
+  if(location.protocol!=='file:')$('fallback').textContent='';
+  setStatus(ready?'▶ 30초 듣기를 눌러 시작':'플레이어 불러오는 중…');
+  if(ready){loadedId=cur()[0];player.cueVideoById(loadedId)}
+}
+
+function play(newSeg){
+  if(!ready)return;
+  const id=cur()[0];
+  if(newSeg||start===null)pickStart();
+  mode='seeking';
+  $('cover').classList.add('spin');
+  setStatus('재생 준비 중…');
+  player.mute();
+  if(loadedId!==id){loadedId=id;player.loadVideoById({videoId:id,startSeconds:start})}
+  else{player.seekTo(start,true);player.playVideo()}
+  $('bAgain').disabled=false;$('bNewSeg').disabled=false;
+}
+
+function onPlaying(){
+  const d=player.getDuration();
+  if(d>0&&!durCache[loadedId]){durCache[loadedId]=d;try{localStorage.setItem('lq-dur',JSON.stringify(durCache))}catch(e){}}
+  if(mode==='seeking'){
+    if(d>0&&!dur){dur=d;pickStart();player.seekTo(start,true)}  // 처음엔 길이를 몰라서 여기서 구간 확정
+    dur=d||dur;
+    mode='playing';player.unMute();player.setVolume(100);
+    setStatus('듣는 중… 무슨 곡일까?');
+    clearInterval(tick);tick=setInterval(watch,250);
+  }
+}
+
+function watch(){
+  if(!player||mode!=='playing')return;
+  const t=player.getCurrentTime()-start;
+  $('prog').style.width=Math.min(100,Math.max(0,t/CLIP*100))+'%';
+  $('tNow').textContent=fmt(Math.min(CLIP,t));
+  if(t>=CLIP){stop();setStatus('30초 끝 · 정답 확인 또는 다시 듣기');$('prog').style.width='100%'}
+}
+
+function stop(){
+  clearInterval(tick);tick=null;mode='idle';
+  $('cover').classList.remove('spin');
+  try{player&&ready&&player.pauseVideo()}catch(e){}
+}
+
+function reveal(){
+  const seg=start===null?'':'<span class="seg">들은 구간 '+fmt(start)+' ~ '+fmt(start+CLIP)+'</span>';
+  let yt='';
+  try{if(player&&loadedId===cur()[0])yt=(player.getVideoData()||{}).title||''}catch(e){}
+  if(!yt){$('ans').innerHTML='<span class="q">먼저 ▶ 30초 듣기로 재생해야 정답을 확인할 수 있어요</span>';return}
+  const a=answerFor(yt);
+  const t=document.createElement('span');t.className='t';
+  t.textContent=a||yt;
+  t.insertAdjacentHTML('beforeend',seg+(a?'':'<span class="seg">(목록에서 못 찾아 유튜브 제목을 그대로 표시)</span>'));
+  $('ans').innerHTML='';$('ans').appendChild(t);
+}
+
+function next(){
+  if(i<SONGS.length-1){i++;showCard()}
+  else{stop();$('quiz').classList.add('hidden');$('done').classList.remove('hidden')}
+}
+
+$('bPlay').onclick=()=>play(false);
+$('bAgain').onclick=()=>play(false);
+$('bNewSeg').onclick=()=>play(true);
+$('bReveal').onclick=reveal;
+$('bNext').onclick=next;
+$('bRestart').onclick=()=>{round++;newDeck()};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key===' '){e.preventDefault();play(false)}
+  else if(e.key==='Enter')reveal();
+  else if(e.key==='ArrowRight')next();
+  else if(e.key==='r'||e.key==='R')play(true);
+});
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('player',{
+    width:'100%',height:'100%',
+    playerVars:{controls:0,disablekb:1,modestbranding:1,rel:0,playsinline:1,iv_load_policy:3,fs:0},
+    events:{
+      onReady:()=>{ready=true;showCard()},
+      onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING)onPlaying()},
+      onError:e=>{
+        stop();
+        setStatus('이 영상은 여기서 재생이 안 돼요 (오류 '+e.data+')');
+        const a=document.createElement('a');
+        a.href='https://www.youtube.com/watch?v='+cur()[0]+'&t='+Math.floor(start||0)+'s';
+        a.target='_blank';a.rel='noopener';a.textContent='유튜브에서 이 구간 열기 (제목이 보일 수 있어요)';
+        $('fallback').textContent='';$('fallback').appendChild(a);
+      }
+    }
+  });
+};
+if(location.protocol==='file:'){
+  $('fallback').textContent='⚠ 파일을 직접 열면 유튜브가 재생을 막아요(오류 153). 웹 주소(https)로 여세요.';
+}
+deck=shuffle(SONGS.map((_,k)=>k));
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s);
+showCard();
+}
+</script>
+</body>
+</html>
