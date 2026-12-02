@@ -84,34 +84,35 @@ kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
     </div>
   </div>
 
-  <details><summary>곡 목록 보기</summary><ol id="list"></ol></details>
+  <details><summary>곡 목록 보기</summary><ul id="list" style="padding-left:18px;color:var(--mute)"></ul></details>
   <p class="foot">단축키: <kbd>Space</kbd> 듣기 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음 · <kbd>R</kbd> 다른 구간</p>
 </div>
 
 <script>
 {
+// 링크-정답 1:1 고정 (사용자가 준 순서 그대로)
 const SONGS=[
-["_qTgJkH3AyA","베토벤, 교향곡 5번, 4악장"],
-["YqkMkyUKDFM","베토벤, 현악사중주 14번, 1악장"],
-["LUp2u9wI1fY","슈베르트, 즉흥곡 G♭장조"],
-["Z2jdhmJKXg4","쇼팽, 왈츠 C#단조"],
-["P6EkIw4Rg2E","파가니니, 24개의 카프리스, 24번"],
-["0FbQZCsYXVg","리스트, 파가니니에 의한 대연습곡, 3번 ‘라 캄파넬라’"],
-["rQ8ogBKXxds","슈베르트, 물레 잣는 그레첸"],
-["Yd60nI4sa9A","슈만, 연가곡집 ‘시인의 사랑’, 1곡 ‘놀랍도록 아름다운 5월에’"],
-["gqJdR8_cw18","요한 슈트라우스 1세, 라데츠키 행진곡"],
-["Y9iDOt2WbjY","베를리오즈, 환상 교향곡, 2악장"],
-["Em9IG2Eudjk","브람스, 교향곡 4번, 4악장"],
-["bynFS2ZmD5c","베르디, 오페라 ‘나부코’, 히브리 노예들의 합창 ‘가라, 상념이여’"],
-["2VejTwFjwVI","베르디, 오페라 ‘라 트라비아타’, 비올레타의 아리아 ‘아 그 이인가’"],
-["s71pegGaWKU","말러, 교향곡 1번, 3악장"],
-["u7GOUfXqtpU","드뷔시, 목신의 오후에의 전주곡"],
-["ztSI9DxsLyc","스트라빈스키, 봄의 제전 중 어린 소녀들의 춤"],
-["wtOMLIBHsQE","로버트 존슨, 교차로에서"]
+["_qTgJkH3AyA","(1) 베토벤, 교향곡 5번, 4악장","9주"],
+["YqkMkyUKDFM","(2) 베토벤, 현악사중주 14번, 1악장","9주"],
+["LUp2u9wI1fY","(3) 슈베르트, 즉흥곡 G♭장조","10주"],
+["Z2jdhmJKXg4","(4) 쇼팽, 왈츠 C#단조","10주"],
+["P6EkIw4Rg2E","(5) 파가니니, 24개의 카프리스, 24번","10주"],
+["0FbQZCsYXVg","(6) 리스트, 파가니니에 의한 대연습곡, 3번 ‘라 캄파넬라’","10주"],
+["rQ8ogBKXxds","(7) 슈베르트, 물레 잣는 그레첸","10주"],
+["wtOMLIBHsQE","(8) 슈만, 연가곡집 ‘시인의 사랑’, 1곡 ‘놀랍도록 아름다운 5월에’","10주"],
+["ztSI9DxsLyc","(9) 요한 슈트라우스 1세, 라데츠키 행진곡","11주"],
+["u7GOUfXqtpU","(10) 베를리오즈, 환상 교향곡, 2악장","11주"],
+["s71pegGaWKU","(11) 브람스, 교향곡 4번, 4악장","11주"],
+["2VejTwFjwVI","(12) 베르디, 오페라 ‘나부코’, 히브리 노예들의 합창 ‘가라, 상념이여’","12주"],
+["bynFS2ZmD5c","(13) 베르디, 오페라 ‘라 트라비아타’, 비올레타의 아리아 ‘아 그 이인가’","12주"],
+["Em9IG2Eudjk","(14) 말러, 교향곡 1번, 3악장","13주"],
+["Y9iDOt2WbjY","(15) 드뷔시, 목신의 오후에의 전주곡","13주"],
+["gqJdR8_cw18","(16) 스트라빈스키, 봄의 제전 중 어린 소녀들의 춤","13주"],
+["Yd60nI4sa9A","(17) 로버트 존슨, 교차로에서","14주"]
 ];
 const CLIP=30;
 const $=id=>document.getElementById(id);
-$('list').innerHTML=SONGS.map(s=>'<li>'+s[1]+'</li>').join('');
+$('list').innerHTML=SONGS.map(x=>'<li>'+x[2]+' · '+x[1]+'</li>').join('');
 
 let deck=[],i=0,round=1,player=null,ready=false,start=null,dur=0,mode='idle',tick=null,loadedId=null,durCache={};
 try{durCache=JSON.parse(localStorage.getItem('lq-dur')||'{}')}catch(e){}
@@ -184,7 +185,7 @@ function stop(){
 
 function reveal(){
   const seg=start===null?'':'<span class="seg">들은 구간 '+fmt(start)+' ~ '+fmt(start+CLIP)+'</span>';
-  $('ans').innerHTML='<span class="t">'+cur()[1]+seg+'</span>';
+  $('ans').innerHTML='<span class="t">'+cur()[1]+'<span class="seg">'+cur()[2]+'</span>'+seg+'</span>';
 }
 
 function next(){
